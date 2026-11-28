@@ -11,10 +11,13 @@
   FLASH_DEFINITION               = Platform/Qualcomm/sm8250/sm8250.fdf
   DEVICE_DXE_FV_COMPONENTS       = Platform/Xiaomi/sm8250/elish.fdf.inc
 
+  # Enable A/B Slot Environment
+  AB_SLOTS_SUPPORT               = TRUE
+
 !include Platform/Qualcomm/sm8250/sm8250.dsc
 
 [BuildOptions.common]
-  GCC:*_*_AARCH64_CC_FLAGS = -DENABLE_SIMPLE_INIT
+  GCC:*_*_AARCH64_CC_FLAGS = -DAB_SLOTS_SUPPORT=1 -DENABLE_SIMPLE_INIT
 
 [PcdsFixedAtBuild.common]
   gQcomTokenSpaceGuid.PcdMipiFrameBufferWidth|1600
