@@ -44,13 +44,36 @@ function _load_platform_hooks(){
 	fi
 }
 
+function _build_basetools(){
+	local HOST_CC="${BUILD_CC:-gcc}"
+	local GCC_VERSION
+	local -a HOST_CC_COMMAND
+	if [[ "${CXX:-}" == llvm && -z "${BUILD_CC:-}" ]]; then
+		HOST_CC="${CLANG_BIN:-}clang"
+	fi
+	read -r -a HOST_CC_COMMAND <<< "${HOST_CC}"
+	if GCC_VERSION="$("${HOST_CC_COMMAND[@]}" -dumpfullversion 2>/dev/null)" &&
+		[[ "${GCC_VERSION}" =~ ^[0-9]+(\.[0-9]+)*$ ]] &&
+		(( ${GCC_VERSION%%.*} >= 15 )); then
+		# BaseTools and its bundled parser generators rely on pre-C23 C behavior.
+		HOST_CC+=" -std=gnu17"
+		if (( ${GCC_VERSION%%.*} >= 16 )); then
+			# Keep the pre-GCC 16 warning behavior for increment-only counters.
+			HOST_CC+=" -Wunused-but-set-variable=1"
+		fi
+		BUILD_CC="${HOST_CC}" make -C "${_EDK2}/BaseTools"
+	else
+		make -C "${_EDK2}/BaseTools"
+	fi
+}
+
 function _build(){
 	local DEVICE="${1}"
 	shift
 	source "${_EDK2}/edksetup.sh"
 	[ -d "${WORKSPACE}" ]||mkdir "${WORKSPACE}"
 	set -x
-	make -C "${_EDK2}/BaseTools"||exit "$?"
+	_build_basetools||exit "$?"
 
 	SPLIT_DSDT=false
 	EXT=""
